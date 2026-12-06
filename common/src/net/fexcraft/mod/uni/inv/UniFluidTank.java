@@ -1,16 +1,10 @@
 package net.fexcraft.mod.uni.inv;
 
 import net.fexcraft.mod.uni.EnvInfo;
-import net.fexcraft.mod.uni.UniEntity;
 import net.fexcraft.mod.uni.tag.TagCW;
-import net.fexcraft.mod.uni.tag.TagLW;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-
-import static net.fexcraft.mod.uni.inv.StackWrapper.EMPTY;
 
 /**
  * @author Ferdinand Calo' (FEX___96)
