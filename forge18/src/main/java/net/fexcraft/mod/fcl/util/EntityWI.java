@@ -5,12 +5,11 @@ import net.fexcraft.lib.common.math.V3I;
 import net.fexcraft.mod.uni.UniEntity;
 import net.fexcraft.mod.uni.inv.StackWrapper;
 import net.fexcraft.mod.uni.inv.UniStack;
-import net.fexcraft.mod.uni.tag.TagCW;
 import net.fexcraft.mod.uni.ui.UIKey;
+import net.fexcraft.mod.uni.world.AABB;
 import net.fexcraft.mod.uni.world.EntityW;
 import net.fexcraft.mod.uni.world.WorldW;
 import net.fexcraft.mod.uni.world.WrapperHolder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.sounds.SoundEvent;
@@ -36,11 +35,13 @@ import java.util.UUID;
 public class EntityWI implements EntityW {
 
 	protected Entity entity;
+	protected WorldW world;
 	protected V3D prev = new V3D();
 	protected V3D pos = new V3D();
 
 	public EntityWI(Entity iah){
 		entity = iah;
+		world = WrapperHolder.getWorld(entity.level);
 	}
 
 	@Override
@@ -55,7 +56,10 @@ public class EntityWI implements EntityW {
 
 	@Override
 	public WorldW getWorld(){
-		return WrapperHolder.getWorld(entity.level);
+		if(entity.level != world.direct()){
+			world = WrapperHolder.getWorld(entity.level);
+		}
+		return world;
 	}
 
 	@Override
@@ -142,6 +146,11 @@ public class EntityWI implements EntityW {
 	}
 
 	@Override
+	public float getYaw(){
+		return entity.getYRot();
+	}
+
+	@Override
 	public void openUI(String id, V3I pos){
 		EntityUtil.UI_OPENER.open((Player)entity, id, pos);
 	}
@@ -186,16 +195,6 @@ public class EntityWI implements EntityW {
 	@Override
 	public void closeUI(){
 		((Player)entity).closeContainer();
-	}
-
-	@Override
-	public String dimid(){
-		return entity.level.dimension().location().toString();
-	}
-
-	@Override
-	public int dim12(){
-		return 0;
 	}
 
 	@Override
@@ -290,6 +289,22 @@ public class EntityWI implements EntityW {
 	}
 
 	@Override
+	public void breakBlockAt(V3D pos){
+		if(entity.level.isClientSide || !isPlayer()) return;
+		//TODO
+	}
+
+	@Override
+	public void setBB(AABB bb){
+		entity.setBoundingBox(bb.local());
+	}
+
+	@Override
+	public AABB getBB(){
+		return AABB.wrap(entity.getBoundingBox());
+	}
+
+	@Override
 	public V3D getEyeVec(){
 		return new V3D(entity.getEyePosition().x, entity.getEyePosition().y, entity.getEyePosition().z);
 	}
@@ -317,11 +332,6 @@ public class EntityWI implements EntityW {
 	@Override
 	public boolean isRemoved(){
 		return entity.isRemoved();
-	}
-
-	@Override
-	public void onPacket(EntityW player, TagCW packet){
-		//
 	}
 
 	@Override
