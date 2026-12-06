@@ -84,6 +84,11 @@ public class TagLWI implements TagLW {
 	}
 
 	@Override
+	public void remove(int index){
+		list.remove(index);
+	}
+
+	@Override
 	public int size(){
 		return list.size();
 	}
