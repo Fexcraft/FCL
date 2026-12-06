@@ -2,9 +2,10 @@ package net.fexcraft.mod.fcl;
 
 import com.mojang.logging.LogUtils;
 import io.netty.buffer.ByteBuf;
-import net.fexcraft.lib.common.math.AxisRotator;
 import net.fexcraft.lib.common.math.V3I;
 import net.fexcraft.lib.common.utils.Formatter;
+import net.fexcraft.lib.frl.GLO;
+import net.fexcraft.lib.frl.GLObject;
 import net.fexcraft.mod.fcl.mixint.CWProvider;
 import net.fexcraft.mod.fcl.mixint.EWProvider;
 import net.fexcraft.mod.fcl.mixint.SWProvider;
@@ -14,10 +15,7 @@ import net.fexcraft.mod.uni.impl.IWI;
 import net.fexcraft.mod.uni.impl.SWI;
 import net.fexcraft.mod.uni.impl.TagCWI;
 import net.fexcraft.mod.uni.impl.TagLWI;
-import net.fexcraft.mod.uni.inv.ItemWrapper;
-import net.fexcraft.mod.uni.inv.StackWrapper;
-import net.fexcraft.mod.uni.inv.UniInventory;
-import net.fexcraft.mod.uni.inv.UniStack;
+import net.fexcraft.mod.uni.inv.*;
 import net.fexcraft.mod.uni.packet.PacketFile;
 import net.fexcraft.mod.uni.packet.PacketTag;
 import net.fexcraft.mod.uni.tag.TagCW;
@@ -25,7 +23,6 @@ import net.fexcraft.mod.uni.tag.TagLW;
 import net.fexcraft.mod.uni.ui.*;
 import net.fexcraft.mod.uni.world.EntityW;
 import net.fexcraft.mod.uni.world.StateWrapper;
-import net.fexcraft.mod.uni.world.WrapperHolder;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -48,7 +45,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.LeadItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,6 +56,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -84,11 +81,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Mod("fcl")
 public class FCL {
 
-    public static final Logger LOGGER = LogUtils.getLogger();
-    public static UniFCL CONFIG;
     public static String MODID = "fcl";
-    public static File MAINDIR;
-    public static Optional<MinecraftServer> SERVER = Optional.empty();
+    public static final Logger LOGGER = LogUtils.getLogger();
     private static ConcurrentHashMap<String, TagKey<Item>> tagkeys = new ConcurrentHashMap<>();
     //
     public static final DeferredRegister<MenuType<?>> CONTAINERS = DeferredRegister.create(ForgeRegistries.CONTAINERS, MODID);
@@ -106,26 +100,104 @@ public class FCL {
         .serverAcceptedVersions(pro -> true)
         .networkProtocolVersion(() -> "fcl")
         .simpleChannel();
+    public static Optional<MinecraftServer> SERVER = Optional.empty();
+    public static File MAINDIR;
+    public static UniFCL CONFIG;
 
     public FCL(){
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         MAINDIR = FMLPaths.GAMEDIR.get().toFile();
-        EnvInfo.CLIENT = FMLLoader.getDist().isClient();
-        EnvInfo.DEV = !FMLEnvironment.production;
-        UniReg.LOADER_VERSION = "1.20";
-        if(EnvInfo.CLIENT){
-            //TODO AxisRotator.DefHolder.DEF_IMPL = Axis3DL.class;
-        }
+        init();
+        if(FMLLoader.getDist().isClient()) initClient();
+        CONFIG = new UniFCL(FMLPaths.CONFIGDIR.get().toFile());
+        UniStack.TAG_GETTER = key -> {
+            ArrayList<StackWrapper> list = new ArrayList<>();
+            if(!tagkeys.containsKey(key)){
+                tagkeys.put(key, ItemTags.create(new ResourceLocation(key)));
+            }
+            var tags = ForgeRegistries.ITEMS.tags().getTag(tagkeys.get(key));
+            for(Item item : tags){
+                list.add(UniStack.createStack(new ItemStack(item)));
+            }
+            return list;
+        };
+        EntityUtil.UI_OPENER = (player, ui, pos) -> {
+            try{
+               /* NetworkHooks.openScreen((ServerPlayer)player, new MenuProvider() {
+                    @Override
+                    public Component getDisplayName(){
+                        return literal("Fexcraft Universal UI");
+                    }
+
+                    @Override
+                    public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player){
+                        return new UniCon(i, inventory, ui, pos, UniReg.getMenuJson(ui));
+                    }
+                }, buf -> {
+                    buf.writeInt(ui.length());
+                    buf.writeUtf(ui);
+                    buf.writeInt(pos.x);
+                    buf.writeInt(pos.y);
+                    buf.writeInt(pos.z);
+                    String str = JsonHandler.toString(UniReg.getMenuJson(ui), JsonHandler.PrintOption.FLAT);
+                    buf.writeInt(str.length());
+                    buf.writeUtf(str);
+                });*/
+            }
+            catch(Exception e){
+                e.printStackTrace();
+            }
+        };
+        UniFCL.registerFCLUI(this);
+        FclRecipe.VALIDATE = comp -> {
+            if(comp.tag){
+                if(comp.key == null) comp.key = ItemTags.create(new ResourceLocation(comp.id));
+                return ForgeRegistries.ITEMS.tags().getTag((TagKey<Item>)comp.key) != null;
+            }
+            else return !comp.stack.empty();
+        };
+        FclRecipe.GET_TAG_AS_LIST = (comp) -> {
+            ArrayList<StackWrapper> list = new ArrayList<>();
+            if(comp.key == null) comp.key = ItemTags.create(new ResourceLocation(comp.id));
+            var tags = ForgeRegistries.ITEMS.tags().getTag((TagKey<Item>)comp.key);
+            for(Item item : tags){
+                list.add(UniStack.createStack(new ItemStack(item, comp.amount)));
+            }
+            return list;
+        };
+        //
+        MinecraftForge.EVENT_BUS.register(this);
+        //ITEMS.register(bus);
+        //BLOCKS.register(bus);
+        //BLOCKENTS.register(bus);
+        CONTAINERS.register(bus);
+        bus.addListener(this::commonSetup);
+    }
+
+    private void init(){
+        EnvInfo.CLIENT = false;
+        EnvInfo.DEV = !FMLEnvironment.production || EnvInfo.DEV;
+        UniReg.LOADER_VERSION = "1.18";
+        //WrapperHolder.INSTANCE = new WrapperHolderImpl();
+        UniStack.GETTER = obj -> {
+            ItemStack stack = (ItemStack)(obj instanceof StackWrapper ? ((StackWrapper)obj).direct() : obj);
+            return ((SWProvider)(Object)stack).fcl_wrapper();
+        };
+        UniEntity.GETTER = ent -> ((EWProvider)ent).fcl_wrapper();
+        UniChunk.GETTER = ck -> ((CWProvider)ck).fcl_wrapper();
         TagCW.WRAPPER[0] = com -> new TagCWI((CompoundTag)com);
         TagLW.WRAPPER[0] = com -> new TagLWI((ListTag)com);
         TagCW.SUPPLIER[0] = () -> new TagCWI();
         TagLW.SUPPLIER[0] = () -> new TagLWI();
-        ItemWrapper.GETTER = id -> ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
+        ItemWrapper.GETTER = id -> ForgeRegistries.ITEMS.getHolder(new ResourceLocation(id)).get();
         ItemWrapper.SUPPLIER = item -> new IWI((Item)item);
-        //TODO UniInventory.IMPL = UniInventory20.class;
-        //TODO UniFluidTank20.IMPL = UniFluidTank20.class;
-        //TODO StateWrapper.DEFAULT = new StateWrapperI(Blocks.AIR.defaultBlockState());
-        //TODO StateWrapper.STATE_WRAPPER = state -> new StateWrapperI((BlockState)state);
-        /*StateWrapper.COMMAND_WRAPPER = (blk, arg) -> {
+        //AABB.SUPPLIER = () -> new AABBI();
+        //AABB.WRAPPER = obj -> new AABBI((net.minecraft.world.phys.AABB)obj);
+        //UniInventory.IMPL = UniInventory18.class;
+        //UniFluidTank.IMPL = UniFluidTank18.class;
+        /*StateWrapper.DEFAULT = new StateWrapperI(Blocks.AIR.defaultBlockState());
+        StateWrapper.STATE_WRAPPER = state -> new StateWrapperI((BlockState)state);
+        StateWrapper.COMMAND_WRAPPER = (blk, arg) -> {
             try{
                 Block block = blk == null ? null : (Block)blk;
                 if(block == null){
@@ -153,7 +225,7 @@ public class FCL {
                 if(item instanceof BlockItem){
                     Block block = ((BlockItem)item).getBlock();
                     BlockPos pos = new BlockPos(ctx.pos.x, ctx.pos.y, ctx.pos.z);
-                    BlockHitResult res = new BlockHitResult(new Vec3(ctx.pos.x, ctx.pos.y, ctx.pos.z), Direction.UP, pos, true);
+                    BlockHitResult res = new BlockHitResult(new Vec3(ctx.pos.x + ctx.off.x, ctx.pos.y + ctx.off.y, ctx.pos.z + ctx.off.z), Direction.UP, pos, true);
                     BlockPlaceContext btx = new BlockPlaceContext(ctx.world.local(), ctx.placer.local(), ctx.main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, stack.local(), res);
                     return StateWrapper.of(block.getStateForPlacement(btx));
                 }
@@ -166,60 +238,26 @@ public class FCL {
         StackWrapper.ITEM_TYPES.put(StackWrapper.IT_LEAD, item -> item instanceof LeadItem);
         StackWrapper.ITEM_TYPES.put(StackWrapper.IT_FOOD, item -> ((Item)item).isEdible());
         UniStack.STACK_GETTER = obj -> SWI.parse(obj);
-        UniStack.TAG_GETTER = key -> {
-            ArrayList<StackWrapper> list = new ArrayList<>();
-            if(!tagkeys.containsKey(key)){
-                tagkeys.put(key, ItemTags.create(new ResourceLocation(key)));
-            }
-            var tags = ForgeRegistries.ITEMS.tags().getTag(tagkeys.get(key));
-            for(Item item : tags){
-                list.add(UniStack.createStack(new ItemStack(item)));
-            }
-            return list;
-        };
         UniEntity.ENTITY_GETTER = ent -> EntityUtil.wrap((Entity)ent);
         UniChunk.CHUNK_GETTER = ck -> new ChunkWI((LevelChunk)ck);
-        //TODO WrapperHolderImpl.LEVEL_PROVIDER = lvl -> new WorldWI((Level)lvl);
+        //WrapperHolder.LEVEL_PROVIDER = lvl -> new WorldWI((Level)lvl);
         UISlot.GETTERS.put("default", args -> new Slot((Container)args[0], (Integer)args[1], (Integer)args[2], (Integer)args[3]));
-        if(EnvInfo.CLIENT){
-            UITab.IMPLEMENTATION = UUITab.class;
-            UIText.IMPLEMENTATION = UUIText.class;
-            UIField.IMPLEMENTATION = UUIField.class;
-            UIButton.IMPLEMENTATION = UUIButton.class;
-            ContainerInterface.TRANSLATOR = str -> Formatter.format(I18n.get(str));
-            ContainerInterface.TRANSFORMAT = (str, objs) -> Formatter.format(I18n.get(str, objs));
-        }
-        //
-        CONFIG = new UniFCL(FMLPaths.CONFIGDIR.get().toFile());
-        UniStack.GETTER = obj -> {
-            ItemStack stack = (ItemStack)(obj instanceof StackWrapper ? ((StackWrapper)obj).direct() : obj);
-            return ((SWProvider)(Object)stack).fcl_wrapper();
-        };
-        UniEntity.GETTER = ent -> ((EWProvider)ent).fcl_wrapper();
-        UniChunk.GETTER = ck -> ((CWProvider)ck).fcl_wrapper();
-        UniFCL.registerFCLUI(this);
-        FclRecipe.VALIDATE = comp -> {
-            if(comp.tag){
-                if(comp.key == null) comp.key = ItemTags.create(new ResourceLocation(comp.id));
-                return ForgeRegistries.ITEMS.tags().getTag((TagKey<Item>)comp.key) != null;
-            }
-            else return !comp.stack.empty();
-        };
-        FclRecipe.GET_TAG_AS_LIST = (comp) -> {
-            ArrayList<StackWrapper> list = new ArrayList<>();
-            if(comp.key == null) comp.key = ItemTags.create(new ResourceLocation(comp.id));
-            var tags = ForgeRegistries.ITEMS.tags().getTag((TagKey<Item>)comp.key);
-            for(Item item : tags){
-                list.add(UniStack.createStack(new ItemStack(item, comp.amount)));
-            }
-            return list;
-        };
-        //
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setup);
-        MinecraftForge.EVENT_BUS.register(this);
     }
 
-    private void setup(final FMLCommonSetupEvent event){
+    public static void initClient(){
+        EnvInfo.CLIENT = true;
+        //Renderer.RENDERER = new Renderer18();
+        GLO.SUPPLIER = (() -> new GLObject());
+        //AxisRotator.DefHolder.DEF_IMPL = Axis3DL.class;
+        UITab.IMPLEMENTATION = UUITab.class;
+        UIText.IMPLEMENTATION = UUIText.class;
+        UIField.IMPLEMENTATION = UUIField.class;
+        UIButton.IMPLEMENTATION = UUIButton.class;
+        ContainerInterface.TRANSLATOR = str -> Formatter.format(I18n.get(str));
+        ContainerInterface.TRANSFORMAT = (str, objs) -> Formatter.format(I18n.get(str, objs));
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event){
         StackWrapper.EMPTY = SWI.parse(ItemStack.EMPTY);
         CHANNEL.registerMessage(1, UIPacket.class, (packet, buffer) -> buffer.writeNbt(packet.com()), buffer -> new UIPacket(buffer.readNbt()), (packet, context) -> {
             context.get().enqueueWork(() -> {
@@ -312,18 +350,6 @@ public class FCL {
         );
     }
 
-    public static void bindTex(IDL tex){
-        //TODO net.fexcraft.mod.fcl.util.FCLRenderTypes.setCutout(tex);
-    }
-
-    public static void writeTag(ByteBuf buffer, TagCW com){
-        ((FriendlyByteBuf)buffer).writeNbt(com.local());
-    }
-
-    public static TagCW readTag(ByteBuf buffer){
-        return TagCW.wrap(((FriendlyByteBuf)buffer).readNbt());
-    }
-
     public static void sendServerFile(EntityW player, String lis, String loc, byte[] img){
         if(player.isOnClient()){
             CHANNEL.sendToServer(new PacketFile().fill(lis, loc));
@@ -336,6 +362,31 @@ public class FCL {
     public static IDL requestServerFile(String lis, String loc){
         CHANNEL.sendToServer(new PacketFile().fill(lis, loc));
         return IDLManager.getIDLCached(loc);
+    }
+
+    public static void writeTag(ByteBuf buffer, TagCW com){
+        ((FriendlyByteBuf)buffer).writeNbt(com.local());
+    }
+
+    public static TagCW readTag(ByteBuf buffer){
+        return TagCW.wrap(((FriendlyByteBuf)buffer).readNbt());
+    }
+
+    private static Property<?> getProperty(BlockState state, String str){
+        for(Property<?> prop : state.getProperties()){
+            if(prop.getName().equals(str)) return prop;
+        }
+        return null;
+    }
+
+    private static <C extends Comparable<C>> BlockState setPropValue(BlockState state, Property<C> prop, String str){
+        Optional<C> opt = prop.getValue(str);
+        if(opt.isPresent()) return state.setValue(prop, opt.get());
+        return state;
+    }
+
+    public static void bindTex(IDL tex){
+        //TODO
     }
 
 }
