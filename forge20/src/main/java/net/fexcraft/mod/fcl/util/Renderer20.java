@@ -32,7 +32,7 @@ public class Renderer20 extends Renderer {
 	public static final Vector3f NULLVEC = new Vector3f(0, 0, 0);
 	//
 	public static final int LIGHT_FULL = LightTexture.pack(15, 15);
-	private static float[] color = new float[3];
+	private static float[] color = { 1, 1, 1 };
 	private static RGB conv = RGB.WHITE.copy();
 	private static float alpha;
 	//
@@ -185,13 +185,11 @@ public class Renderer20 extends Renderer {
 	@Override
 	public void rotateRad(float rad, int x, int y, int z){
 		pose.mulPoseMatrix(new Matrix4f().rotate(rad, x, y, z));
-
 	}
 
 	@Override
 	public void rotateRad(double rad, int x, int y, int z){
 		pose.mulPoseMatrix(new Matrix4f().rotate((float)rad, x, y, z));
-
 	}
 
 	@Override
