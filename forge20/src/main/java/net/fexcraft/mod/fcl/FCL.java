@@ -17,10 +17,7 @@ import net.fexcraft.mod.fcl.mixint.SWProvider;
 import net.fexcraft.mod.fcl.util.*;
 import net.fexcraft.mod.uni.*;
 import net.fexcraft.mod.uni.impl.*;
-import net.fexcraft.mod.uni.inv.ItemWrapper;
-import net.fexcraft.mod.uni.inv.StackWrapper;
-import net.fexcraft.mod.uni.inv.UniInventory;
-import net.fexcraft.mod.uni.inv.UniStack;
+import net.fexcraft.mod.uni.inv.*;
 import net.fexcraft.mod.uni.packet.PacketFile;
 import net.fexcraft.mod.uni.packet.PacketTag;
 import net.fexcraft.mod.uni.tag.TagCW;
@@ -224,7 +221,7 @@ public class FCL {
 		AABB.SUPPLIER = () -> new AABBI();
 		AABB.WRAPPER = obj -> new AABBI((net.minecraft.world.phys.AABB)obj);
 		UniInventory.IMPL = UniInventory20.class;
-		UniFluidTank20.IMPL = UniFluidTank20.class;
+		UniFluidTank.IMPL = UniFluidTank20.class;
 		StateWrapper.DEFAULT = new StateWrapperI(Blocks.AIR.defaultBlockState());
 		StateWrapper.STATE_WRAPPER = state -> new StateWrapperI((BlockState)state);
 		StateWrapper.COMMAND_WRAPPER = (blk, arg) -> {
