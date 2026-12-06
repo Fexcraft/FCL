@@ -6,6 +6,8 @@ import net.fexcraft.lib.common.math.V3I;
 import net.fexcraft.lib.common.utils.Formatter;
 import net.fexcraft.lib.frl.GLO;
 import net.fexcraft.lib.frl.GLObject;
+import net.fexcraft.mod.fcl.local.CraftingBlock;
+import net.fexcraft.mod.fcl.local.CraftingEntity;
 import net.fexcraft.mod.fcl.mixint.CWProvider;
 import net.fexcraft.mod.fcl.mixint.EWProvider;
 import net.fexcraft.mod.fcl.mixint.SWProvider;
@@ -47,6 +49,7 @@ import net.minecraft.world.item.LeadItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -100,6 +103,15 @@ public class FCL {
         .serverAcceptedVersions(pro -> true)
         .networkProtocolVersion(() -> "fcl")
         .simpleChannel();
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCKENTS = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, MODID);
+    //
+    public static final RegistryObject<Block> CRAFTING_BLOCK = BLOCKS.register("crafting", () -> new CraftingBlock());
+    public static final RegistryObject<Item> CRAFTING_ITEM = ITEMS.register("crafting", () -> new BlockItem(CRAFTING_BLOCK.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<CraftingEntity>> CRAFTING_ENTITY = BLOCKENTS.register("crafting",
+        () -> BlockEntityType.Builder.of(CraftingEntity::new, CRAFTING_BLOCK.get()).build(null));
+    //
     public static Optional<MinecraftServer> SERVER = Optional.empty();
     public static File MAINDIR;
     public static UniFCL CONFIG;
@@ -167,9 +179,9 @@ public class FCL {
         };
         //
         MinecraftForge.EVENT_BUS.register(this);
-        //ITEMS.register(bus);
-        //BLOCKS.register(bus);
-        //BLOCKENTS.register(bus);
+        ITEMS.register(bus);
+        BLOCKS.register(bus);
+        BLOCKENTS.register(bus);
         CONTAINERS.register(bus);
         bus.addListener(this::commonSetup);
     }
