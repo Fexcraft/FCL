@@ -16,7 +16,7 @@ import java.util.function.Function;
 @Mixin(MinecraftServer.class)
 public class ServerMixin {
 
-	@Inject(at = @At("RETURN"), method ="spin(Ljava/util/function/Function;)Lnet/minecraft/server/MinecraftServer;")
+	@Inject(at = @At("RETURN"), method ="Lnet/minecraft/server/MinecraftServer;spin(Ljava/util/function/Function;)Lnet/minecraft/server/MinecraftServer;")
 	private static void spin(Function<?, ?> func, CallbackInfoReturnable<MinecraftServer> info){
 		FCL.SERVER = Optional.of(info.getReturnValue());
 	}
