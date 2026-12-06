@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_17",
 	"refmap": "fcl.mixins.refmap.json",
 	"mixins": [
+		"BlockStateMixin",
 		"ServerMixin",
 		"ChunkMixin",
 		"StackMixin",
