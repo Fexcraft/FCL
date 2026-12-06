@@ -6,6 +6,7 @@ import net.fexcraft.lib.common.math.V3I;
 import net.fexcraft.lib.common.utils.Formatter;
 import net.fexcraft.lib.frl.GLO;
 import net.fexcraft.lib.frl.GLObject;
+import net.fexcraft.lib.frl.Renderer;
 import net.fexcraft.mod.fcl.local.CraftingBlock;
 import net.fexcraft.mod.fcl.local.CraftingEntity;
 import net.fexcraft.mod.fcl.mixint.CWProvider;
@@ -258,7 +259,7 @@ public class FCL {
 
     public static void initClient(){
         EnvInfo.CLIENT = true;
-        //Renderer.RENDERER = new Renderer18();
+        Renderer.RENDERER = new Renderer18();
         GLO.SUPPLIER = (() -> new GLObject());
         //AxisRotator.DefHolder.DEF_IMPL = Axis3DL.class;
         UITab.IMPLEMENTATION = UUITab.class;
@@ -398,7 +399,7 @@ public class FCL {
     }
 
     public static void bindTex(IDL tex){
-        //TODO
+        net.fexcraft.mod.fcl.util.FCLRenderTypes.setCutout(tex);
     }
 
 }
