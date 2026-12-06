@@ -34,7 +34,7 @@ public class Renderer20 extends Renderer {
 	public static final int LIGHT_FULL = LightTexture.pack(15, 15);
 	private static float[] color = { 1, 1, 1 };
 	private static RGB conv = RGB.WHITE.copy();
-	private static float alpha;
+	private static float alpha = 1;
 	//
 	private static BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	public static PoseStack pose;
