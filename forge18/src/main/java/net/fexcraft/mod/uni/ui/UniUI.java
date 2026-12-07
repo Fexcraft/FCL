@@ -2,6 +2,7 @@ package net.fexcraft.mod.uni.ui;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fexcraft.app.json.JsonMap;
 import net.fexcraft.lib.common.math.RGB;
@@ -70,8 +71,8 @@ public class UniUI extends AbstractContainerScreen<UniCon> {
 
 			@Override
 			public void draw(int x, int y, StackWrapper stack, boolean text){
-				//TODO matrix.renderItem(stack.local(), x, y);
-				//TODO if(text) matrix.renderItemDecorations(font, stack.local(), x, y);
+				itemRenderer.renderGuiItem(stack.local(), x, y);
+				itemRenderer.renderGuiItemDecorations(font, stack.local(), x, y);
 			}
 
 			@Override
@@ -83,7 +84,7 @@ public class UniUI extends AbstractContainerScreen<UniCon> {
 			@Override
 			public void apply(RGB color){
 				colarr = color.toFloatArray();
-				//TODO matrix.setColor(colarr[0], colarr[1], colarr[2], 1);
+				RenderSystem.setShaderColor(colarr[0], colarr[1], colarr[2], 1);
 			}
 
 			@Override
@@ -255,7 +256,7 @@ public class UniUI extends AbstractContainerScreen<UniCon> {
 	}
 
 	public void bindTexture(IDL texture){
-		minecraft.textureManager.bindForSetup((ResourceLocation)texture);
+		RenderSystem.setShaderTexture(0, (ResourceLocation)texture);
 	}
 
 	@Override
