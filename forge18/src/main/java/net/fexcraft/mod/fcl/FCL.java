@@ -2,6 +2,8 @@ package net.fexcraft.mod.fcl;
 
 import com.mojang.logging.LogUtils;
 import io.netty.buffer.ByteBuf;
+import net.fexcraft.app.json.JsonHandler;
+import net.fexcraft.lib.common.math.AxisRotator;
 import net.fexcraft.lib.common.math.V3I;
 import net.fexcraft.lib.common.utils.Formatter;
 import net.fexcraft.lib.frl.GLO;
@@ -14,18 +16,17 @@ import net.fexcraft.mod.fcl.mixint.EWProvider;
 import net.fexcraft.mod.fcl.mixint.SWProvider;
 import net.fexcraft.mod.fcl.util.*;
 import net.fexcraft.mod.uni.*;
-import net.fexcraft.mod.uni.impl.IWI;
-import net.fexcraft.mod.uni.impl.SWI;
-import net.fexcraft.mod.uni.impl.TagCWI;
-import net.fexcraft.mod.uni.impl.TagLWI;
+import net.fexcraft.mod.uni.impl.*;
 import net.fexcraft.mod.uni.inv.*;
 import net.fexcraft.mod.uni.packet.PacketFile;
 import net.fexcraft.mod.uni.packet.PacketTag;
 import net.fexcraft.mod.uni.tag.TagCW;
 import net.fexcraft.mod.uni.tag.TagLW;
 import net.fexcraft.mod.uni.ui.*;
+import net.fexcraft.mod.uni.world.AABB;
 import net.fexcraft.mod.uni.world.EntityW;
 import net.fexcraft.mod.uni.world.StateWrapper;
+import net.fexcraft.mod.uni.world.WrapperHolder;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +43,11 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -48,6 +55,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.LeadItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -68,6 +76,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -136,10 +145,10 @@ public class FCL {
         };
         EntityUtil.UI_OPENER = (player, ui, pos) -> {
             try{
-               /* NetworkHooks.openScreen((ServerPlayer)player, new MenuProvider() {
+               NetworkHooks.openGui((ServerPlayer)player, new MenuProvider() {
                     @Override
                     public Component getDisplayName(){
-                        return literal("Fexcraft Universal UI");
+                        return new TextComponent("Fexcraft Universal UI");
                     }
 
                     @Override
@@ -155,7 +164,7 @@ public class FCL {
                     String str = JsonHandler.toString(UniReg.getMenuJson(ui), JsonHandler.PrintOption.FLAT);
                     buf.writeInt(str.length());
                     buf.writeUtf(str);
-                });*/
+                });
             }
             catch(Exception e){
                 e.printStackTrace();
@@ -191,7 +200,7 @@ public class FCL {
         EnvInfo.CLIENT = false;
         EnvInfo.DEV = !FMLEnvironment.production || EnvInfo.DEV;
         UniReg.LOADER_VERSION = "1.18";
-        //WrapperHolder.INSTANCE = new WrapperHolderImpl();
+        WrapperHolder.INSTANCE = new WrapperHolderImpl();
         UniStack.GETTER = obj -> {
             ItemStack stack = (ItemStack)(obj instanceof StackWrapper ? ((StackWrapper)obj).direct() : obj);
             return ((SWProvider)(Object)stack).fcl_wrapper();
@@ -204,11 +213,11 @@ public class FCL {
         TagLW.SUPPLIER[0] = () -> new TagLWI();
         ItemWrapper.GETTER = id -> ForgeRegistries.ITEMS.getHolder(new ResourceLocation(id)).get();
         ItemWrapper.SUPPLIER = item -> new IWI((Item)item);
-        //AABB.SUPPLIER = () -> new AABBI();
-        //AABB.WRAPPER = obj -> new AABBI((net.minecraft.world.phys.AABB)obj);
-        //UniInventory.IMPL = UniInventory18.class;
+        AABB.SUPPLIER = () -> new AABBI();
+        AABB.WRAPPER = obj -> new AABBI((net.minecraft.world.phys.AABB)obj);
+        UniInventory.IMPL = UniInventory18.class;
         //UniFluidTank.IMPL = UniFluidTank18.class;
-        /*StateWrapper.DEFAULT = new StateWrapperI(Blocks.AIR.defaultBlockState());
+        StateWrapper.DEFAULT = new StateWrapperI(Blocks.AIR.defaultBlockState());
         StateWrapper.STATE_WRAPPER = state -> new StateWrapperI((BlockState)state);
         StateWrapper.COMMAND_WRAPPER = (blk, arg) -> {
             try{
@@ -216,7 +225,7 @@ public class FCL {
                 if(block == null){
                     String[] split = arg.split(" ");
                     arg = split[1];
-                    block = BuiltInRegistries.BLOCK.get(new ResourceLocation(split[0]));
+                    block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(split[0]));
                 }
                 BlockState state = block.defaultBlockState();
                 String[] pairs = arg.split(",");
@@ -231,7 +240,7 @@ public class FCL {
                 e.printStackTrace();
                 return StateWrapper.DEFAULT;
             }
-        };*/
+        };
         StateWrapper.STACK_WRAPPER = (stack, ctx) ->{
             try{
                 Item item = stack.getItem().local();
@@ -253,7 +262,7 @@ public class FCL {
         UniStack.STACK_GETTER = obj -> SWI.parse(obj);
         UniEntity.ENTITY_GETTER = ent -> EntityUtil.wrap((Entity)ent);
         UniChunk.CHUNK_GETTER = ck -> new ChunkWI((LevelChunk)ck);
-        //WrapperHolder.LEVEL_PROVIDER = lvl -> new WorldWI((Level)lvl);
+        WrapperHolder.LEVEL_PROVIDER = lvl -> new WorldWI((Level)lvl);
         UISlot.GETTERS.put("default", args -> new Slot((Container)args[0], (Integer)args[1], (Integer)args[2], (Integer)args[3]));
     }
 
@@ -261,7 +270,7 @@ public class FCL {
         EnvInfo.CLIENT = true;
         Renderer.RENDERER = new Renderer18();
         GLO.SUPPLIER = (() -> new GLObject());
-        //AxisRotator.DefHolder.DEF_IMPL = Axis3DL.class;
+        AxisRotator.DefHolder.DEF_IMPL = Axis3DL.class;
         UITab.IMPLEMENTATION = UUITab.class;
         UIText.IMPLEMENTATION = UUIText.class;
         UIField.IMPLEMENTATION = UUIField.class;
