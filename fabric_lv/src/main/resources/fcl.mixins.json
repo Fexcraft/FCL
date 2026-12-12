@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "net.fexcraft.mod.fcl.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"ServerMixin",
+		"StackMixin",
+		"EntityMixin",
+		"ChunkMixin",
+		"BlockStateMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
