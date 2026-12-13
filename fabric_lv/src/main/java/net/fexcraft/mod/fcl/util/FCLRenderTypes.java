@@ -21,7 +21,7 @@ public class FCLRenderTypes {
 	protected static final HashMap<IDL, RenderType> CUTOUTS = new HashMap<>();
 
 	private static final Function<IDL, RenderType> CUTOUT = Util.memoize(idl -> {
-		RenderSetup setup = RenderSetup.builder(f -> RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.CUTOUT, null))).withTexture("Sampler0", idl.local())
+		RenderSetup setup = RenderSetup.builder(f -> RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.CUTOUT_CULL, null))).withTexture("Sampler0", idl.local())
 			.useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).sortOnUpload().createRenderSetup();
 		return RenderType.create("fcl:entity_cutout", setup);
 	});
