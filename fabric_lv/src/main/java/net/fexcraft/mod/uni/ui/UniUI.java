@@ -137,7 +137,7 @@ public class UniUI extends AbstractContainerScreen<UniCon> {
 
 	@Override
 	public boolean keyPressed(KeyEvent event){
-		if(event.key() == 256){
+		if(event.isEscape()){
 			if(ui.returnto != null){
 				TagCW com = TagCW.create();
 				com.set("return", true);
