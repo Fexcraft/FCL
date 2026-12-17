@@ -7,6 +7,7 @@ import net.fexcraft.mod.uni.impl.ResLoc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import java.io.File;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -52,7 +54,14 @@ public class ExternalTextures {
 		File file = new File("./temp/fcl_download/" + tex.getPath());
 		if(!file.getParentFile().exists()) file.getParentFile().mkdirs();
 		file.deleteOnExit();
-		Minecraft.getInstance().getTextureManager().registerProvider(tex, null);//TODO .register(tex, new DynamicTexture(() -> s, NativeImage.read(arr)));
+		CompletableFuture.runAsync(() -> {
+			try{
+				Minecraft.getInstance().getTextureManager().registerProvider(tex, new ExternalTextureProvider(TextureResources.from2dImage(s::toString, NativeImage.read(arr))));
+			}
+			catch(IOException e){
+				e.printStackTrace();
+			}
+		});
 		return tex;
 	}
 
