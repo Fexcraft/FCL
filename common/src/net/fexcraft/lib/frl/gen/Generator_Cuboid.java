@@ -19,6 +19,8 @@ public class Generator_Cuboid {
 	public static void make(Polyhedron poly, ValueMap map){
 		boolean shaped = map.has(CORNERS);
 		boolean anyrem = map.has(REMOVE_POLYGONS);
+		boolean fu = map.getValue(FLIP_U, true);
+		boolean fv = map.getValue(FLIP_V, true);
 		float[] v0, v1, v2, v3, v4, v5, v6, v7;
 		float x = map.getValue(OFF_X, 0f), y = map.getValue(OFF_Y, 0f), z = map.getValue(OFF_Z, 0f);
 		float w = map.getValue(WIDTH, 1f), h = map.getValue(HEIGHT, 1f), d = map.getValue(DEPTH, 1f);
@@ -86,12 +88,12 @@ public class Generator_Cuboid {
         if(h0 % 1 != 0) h0 = h0 < 1 ? 1 : (int)h0 + (h0 % 1 > 0.5f ? 1 : 0);
         if(d0 % 1 != 0) d0 = d0 < 1 ? 1 : (int)d0 + (d0 % 1 > 0.5f ? 1 : 0);
         if(!anyrem){
-            polys[0] = genPolygonWithUV(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, d0 + w0, d0, d0, h0);
-            polys[1] = genPolygonWithUV(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, d0, d0, h0);
-            polys[2] = genPolygonWithUV(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, d0, 0, w0, d0);
-            polys[3] = genPolygonWithUV(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, d0 + w0, 0, w0, d0);
-            polys[4] = genPolygonWithUV(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, d0, d0, w0, h0);
-            polys[5] = genPolygonWithUV(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, d0 + w0 + d0, d0, w0, h0);
+            polys[0] = genPolygonWithUV(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, d0 + w0, d0, d0, h0, fu, fv);
+            polys[1] = genPolygonWithUV(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, d0, d0, h0, fu, fv);
+            polys[2] = genPolygonWithUV(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, d0, 0, w0, d0, fu, fv);
+            polys[3] = genPolygonWithUV(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, d0 + w0, 0, w0, d0, fu, fv);
+            polys[4] = genPolygonWithUV(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, d0, d0, w0, h0, fu, fv);
+            polys[5] = genPolygonWithUV(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, d0 + w0 + d0, d0, w0, h0, fu, fv);
         }
         else{
         	float yp = Generator.detached(rems, deuv, 2) && Generator.detached(rems, deuv, 3) ? 0 : d0;
@@ -99,12 +101,12 @@ public class Generator_Cuboid {
         	float x1 = Generator.detached(rems, deuv, 2) ? 0 : w0;
         	float x2 = Generator.detached(rems, deuv, 4) ? 0 : w0;
         	float x3 = Generator.detached(rems, deuv, 0) ? 0 : d0;
-            if(!rems[0]) polys[0] = genPolygonWithUV(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, x0 + x2, yp, d0, h0);
-            if(!rems[1]) polys[1] = genPolygonWithUV(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, yp, d0, h0);
-            if(!rems[2]) polys[2] = genPolygonWithUV(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, x0, 0, w0, d0);
-            if(!rems[3]) polys[3] = genPolygonWithUV(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, x0 + x1, 0, w0, d0);
-            if(!rems[4]) polys[4] = genPolygonWithUV(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, x0, yp, w0, h0);
-            if(!rems[5]) polys[5] = genPolygonWithUV(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, x0 + x2 + x3, yp, w0, h0);
+            if(!rems[0]) polys[0] = genPolygonWithUV(0, uv.get(0), deuv[0], texw, texh, new Vertex[] { tv5, tv1, tv2, tv6 }, tx, ty, x0 + x2, yp, d0, h0, fu, fv);
+            if(!rems[1]) polys[1] = genPolygonWithUV(1, uv.get(1), deuv[1], texw, texh, new Vertex[] { tv0, tv4, tv7, tv3 }, tx, ty, 0, yp, d0, h0, fu, fv);
+            if(!rems[2]) polys[2] = genPolygonWithUV(2, uv.get(2), deuv[2], texw, texh, new Vertex[] { tv5, tv4, tv0, tv1 }, tx, ty, x0, 0, w0, d0, fu, fv);
+            if(!rems[3]) polys[3] = genPolygonWithUV(3, uv.get(3), deuv[3], texw, texh, new Vertex[] { tv2, tv3, tv7, tv6 }, tx, ty, x0 + x1, 0, w0, d0, fu, fv);
+            if(!rems[4]) polys[4] = genPolygonWithUV(4, uv.get(4), deuv[4], texw, texh, new Vertex[] { tv1, tv0, tv3, tv2 }, tx, ty, x0, yp, w0, h0, fu, fv);
+            if(!rems[5]) polys[5] = genPolygonWithUV(5, uv.get(5), deuv[5], texw, texh, new Vertex[] { tv4, tv5, tv6, tv7 }, tx, ty, x0 + x2 + x3, yp, w0, h0, fu, fv);
         }
         if(anyrem){
         	int polis = 0, processed = 0;
@@ -123,27 +125,27 @@ public class Generator_Cuboid {
         for(Polygon gon : polys) poly.polygons.add(gon);
 	}
 
-	private static Polygon genPolygonWithUV(int index, float[] uv, boolean detached, float w, float h, Vertex[] vertices, float tu, float tv, float x, float y, float ex, float ey){
+	private static Polygon genPolygonWithUV(int index, float[] uv, boolean detached, float w, float h, Vertex[] vertices, float tu, float tv, float x, float y, float ex, float ey, boolean fu, boolean fv){
 		float[] cuv = index < 0 || uv == null ? null : uv;
 		if(index > -1 && detached){
 			tu = 0;
 			tv = 0;
 		}
 		if(cuv == null){
-			float xs = tu + x;
-			float xe = tu + x + ex;
-			float ys = tv + y;
-			float ye = tv + y + ey;
+			float xs = fu ? tu + x + ex : tu + x;
+			float xe = fu ? tu + x : tu + x + ex;
+			float ys = fv ? tv + y + ey : tv + y;
+			float ye = fv ? tv + y : tv + y + ey;
 			vertices[0] = vertices[0].nauv(xe / w, ys / h);
 	    	vertices[1] = vertices[1].nauv(xs / w, ys / h);
 	    	vertices[2] = vertices[2].nauv(xs / w, ye / h);
 	    	vertices[3] = vertices[3].nauv(xe / w, ye / h);
 		}
 		else if(cuv.length == 2){
-			float xs = tu + cuv[0];
-			float xe = tu + cuv[0] + ex;
-			float ys = tv + cuv[1];
-			float ye = tv + cuv[1] + ey;
+			float xs = fu ? tu + cuv[0] + ex : tu + cuv[0];
+			float xe = fu ? tu + cuv[0] : tu + cuv[0] + ex;
+			float ys = fv ? tv + cuv[1] + ey : tv + cuv[1];
+			float ye = fv ? tv + cuv[1] : tv + cuv[1] + ey;
 			vertices[0] = vertices[0].nauv(xe / w, ys / h);
 	    	vertices[1] = vertices[1].nauv(xs / w, ys / h);
 	    	vertices[2] = vertices[2].nauv(xs / w, ye / h);
