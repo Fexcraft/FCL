@@ -16,8 +16,8 @@ public class EnvInfo {
 		return UniReg.LOADER_VERSION.startsWith("1.12");
 	}
 
-	public static boolean is121(){
-		return UniReg.LOADER_VERSION.startsWith("1.2") && !is120();
+	public static boolean is26P(){
+		return UniReg.LOADER_VERSION.startsWith("2");
 	}
 
 	public static boolean isFMT(){
