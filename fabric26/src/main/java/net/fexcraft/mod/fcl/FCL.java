@@ -240,7 +240,7 @@ public class FCL implements ModInitializer {
 	private void init(boolean dev){
 		EnvInfo.CLIENT = false;
 		EnvInfo.DEV = dev || EnvInfo.DEV;
-		UniReg.LOADER_VERSION = "1.21";
+		UniReg.LOADER_VERSION = "26.1";
 		TagCW.WRAPPER[0] = com -> {
 			if(com instanceof ValueInput) return new TagCWVI((ValueInput)com);
 			if(com instanceof ValueOutput) return new TagCWVO((ValueOutput)com);
