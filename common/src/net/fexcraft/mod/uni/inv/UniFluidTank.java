@@ -69,7 +69,9 @@ public abstract class UniFluidTank {
 
 	public abstract String getFluidFromStack(StackWrapper stack);
 
-	public abstract Pair<StackWrapper, Boolean> drainFrom(StackWrapper stack, int amount);
+	public abstract Pair<StackWrapper, Boolean> drain(StackWrapper stack, int amount);
+
+	public abstract Pair<StackWrapper, Boolean> fill(StackWrapper stack, int amount);
 
 	public abstract void clear();
 
