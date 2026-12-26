@@ -100,12 +100,23 @@ public class UniFluidTank12 extends UniFluidTank {
 	}
 
 	@Override
-	public Pair<StackWrapper, Boolean> drainFrom(StackWrapper stack, int amount){
+	public Pair<StackWrapper, Boolean> drain(StackWrapper stack, int amount){
 		if(stack.empty() || !((ItemStack)stack.direct()).hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) return Pair.of(stack, false);
 		IFluidHandlerItem item = ((ItemStack)stack.direct()).getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
 		if(item.getTankProperties().length > 0 && item.getTankProperties()[0].getContents() != null && item.getTankProperties()[0].getContents().amount > 0){
 			FluidActionResult result = FluidUtil.tryEmptyContainer(stack.local(), tank, amount, null, true);
 			return Pair.of(result.getResult() == null ? StackWrapper.EMPTY : UniStack.getStack(result.getResult()), result.success);
+		}
+		return Pair.of(stack, false);
+	}
+
+	@Override
+	public Pair<StackWrapper, Boolean> fill(StackWrapper stack, int amount){
+		if(stack.empty() || !((ItemStack)stack.direct()).hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) return Pair.of(stack, false);
+		IFluidHandlerItem item = ((ItemStack)stack.direct()).getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+		if(item.getTankProperties().length > 0){
+			FluidActionResult result = FluidUtil.tryFillContainer(stack.local(), tank, amount, null, true);
+			return Pair.of(UniStack.getStack(result.getResult()), result.success);
 		}
 		return Pair.of(stack, false);
 	}
