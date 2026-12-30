@@ -1,9 +1,10 @@
 package net.fexcraft.mod.uni.impl;
 
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.base.SingleItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
@@ -18,9 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -124,33 +123,67 @@ public class UniFluidTank21 extends UniFluidTank {
 	}
 
 	@Override
-	public Pair<StackWrapper, Boolean> drainFrom(StackWrapper stack, int amount){
-		if(stack.empty()) return Pair.of(stack, false);
-		ContainerItemContext context = ContainerItemContext.withConstant(stack.local());
+	public Pair<StackWrapper, Boolean> drain(StackWrapper stack, int amount){
+		if(stack.empty() || storage.amount >= storage.getCapacity()) return Pair.of(stack, false);
+		ContainerItemContext context = ContainerItemContext.ofSingleSlot(new FIVS(stack.local()));
 		Storage<FluidVariant> stor = context.find(FluidStorage.ITEM);
-		if(stor == null) return Pair.of(stack, false);
-		FluidVariant ver = null;
+		if(stor == null || !stor.supportsExtraction()) return Pair.of(stack, false);
+		FluidVariant ver = FluidVariant.blank();
 		for(StorageView<FluidVariant> var : stor){
+			if(var.isResourceBlank()) continue;
 			if(storage.variant.isBlank() || var.getResource().equals(storage.variant)){
 				ver = var.getResource();
 				break;
 			}
 		}
-		if(ver == null) return Pair.of(stack, false);
+		if(ver.isBlank()) return Pair.of(stack, false);
 		try(Transaction tran = Transaction.openOuter()){
-			context.extract(context.getItemVariant(), FluidConstants.BUCKET / 81, tran);
-			tran.commit();
+			var ext = stor.extract(ver, Math.min(amount, storage.getCapacity() - storage.amount) * 81l, tran);
+			if(ext > 0){
+				tran.commit();
+				storage.amount += ext / 81l;
+				if(storage.variant.isBlank()) storage.variant = ver;
+				return Pair.of(UniStack.getStack(context.getItemVariant().toStack((int)context.getAmount())), true);
+			}
 		}
-		if(storage.variant.isBlank()) storage.variant = ver;
-		storage.amount += 1000;
-		ItemStack steck = context.getItemVariant().getItem() instanceof BucketItem ? new ItemStack(Items.BUCKET) : context.getItemVariant().toStack();
-		return Pair.of(UniStack.getStack(steck), true);
+		return Pair.of(stack, false);
+	}
+
+	@Override
+	public Pair<StackWrapper, Boolean> fill(StackWrapper stack, int amount){
+		if(stack.empty() || storage.variant.isBlank()) return Pair.of(stack, false);
+		ContainerItemContext context = ContainerItemContext.ofSingleSlot(new FIVS(stack.local()));
+		Storage<FluidVariant> stor = context.find(FluidStorage.ITEM);
+		if(stor == null || !stor.supportsInsertion()) return Pair.of(stack, false);
+		try(Transaction tran = Transaction.openOuter()){
+			var ins = stor.insert(storage.variant, Math.min(amount, storage.amount) * 81l, tran);
+			if(ins > 0){
+				tran.commit();
+				storage.amount -= ins / 81l;
+				return Pair.of(UniStack.getStack(context.getItemVariant().toStack((int)context.getAmount())), true);
+			}
+		}
+		return Pair.of(stack, false);
 	}
 
 	@Override
 	public void clear(){
 		storage.variant = FluidVariant.blank();
 		storage.amount = 0;
+	}
+
+	public static class FIVS extends SingleItemStorage {
+
+		public FIVS(ItemStack stack){
+			variant = ItemVariant.of(stack);
+			amount = stack.count();
+		}
+
+		@Override
+		protected long getCapacity(ItemVariant variant){
+			return Long.MAX_VALUE;
+		}
+
 	}
 
 }
